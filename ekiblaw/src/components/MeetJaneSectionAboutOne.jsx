@@ -64,13 +64,7 @@ const MeetJaneSectionAboutOne = () => {
              textAlign: 'justify',
            }}
          >
-                       Ekib Ekure Law was established in 2024 by Attorney Ekib Ekure to serve the people of Georgia. The firm provides services in a variety of legal areas including Business Law, Criminal Defense, and Personal Injury.
-
-
-<br /><br />
-
-
-<strong>Business</strong> – starting a business can be an exciting and intimidating time. Attorney Ekure will be with you from the formation to the maintenance of your business.
+                       Ekib Ekure Law was established in 2024 by Attorney Ekib Ekure to serve the people of Georgia. The firm provides services in a variety of legal areas including Criminal Defense and Personal Injury.
 
 
 <br /><br />

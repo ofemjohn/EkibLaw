@@ -1,6 +1,5 @@
 import React, { useState } from "react";
 import { Box, Typography, Grid, Divider, Dialog, DialogActions, DialogContent, DialogTitle, Button } from '@mui/material';
-import BusinessCenterIcon from '@mui/icons-material/BusinessCenter';
 import GavelIcon from '@mui/icons-material/Gavel';
 import LocalHospitalIcon from '@mui/icons-material/LocalHospital';
 
@@ -35,53 +34,8 @@ const PracticeAreaSection = () => {
       </Box>
 
       <Grid container spacing={3} sx={{ marginTop: 2 }}>
-        {/* Business Law Card */}
-        <Grid item xs={12} sm={6} md={4}>
-          <Box
-            sx={{
-              borderRadius: '4px',
-              backgroundColor: '#447F6D',
-              display: 'flex',
-              flexDirection: 'column',
-              alignItems: 'center',
-              padding: '32px 45px',
-              height: '100%',
-              cursor: 'pointer',
-              transition: 'transform 0.2s ease, box-shadow 0.2s ease',
-              '&:hover': {
-                transform: 'scale(1.05)',
-                boxShadow: '0px 4px 12px rgba(0, 0, 0, 0.1)',
-              },
-            }}
-            onClick={() => handleClickOpen('business-law')}
-          >
-            <BusinessCenterIcon sx={{ fontSize: 60, color: '#FFFFFF', marginBottom: '20px' }} />
-            <Typography
-              variant="h5"
-              sx={{
-                fontFamily: 'Teachers',
-                fontWeight: 600,
-                color: '#FFFFFF',
-              }}
-            >
-              Business Law
-            </Typography>
-            <Typography
-              sx={{
-                marginTop: '22px',
-                fontFamily: 'Teachers',
-                color: '#4F4F4F',
-                lineHeight: '30px',
-                textAlign: 'center',
-              }}
-            >
-              Expert legal counsel in business formation, registration, contracts, and litigation to help your business thrive.
-            </Typography>
-          </Box>
-        </Grid>
-
         {/* Criminal Defense Card */}
-        <Grid item xs={12} sm={6} md={4}>
+        <Grid item xs={12} sm={6} md={6}>
           <Box
             sx={{
               borderRadius: '4px',
@@ -126,7 +80,7 @@ const PracticeAreaSection = () => {
         </Grid>
 
         {/* Personal Injury Card */}
-        <Grid item xs={12} sm={6} md={4}>
+        <Grid item xs={12} sm={6} md={6}>
           <Box
             sx={{
               borderRadius: '4px',
@@ -173,17 +127,10 @@ const PracticeAreaSection = () => {
 
       {/* Modal */}
       <Dialog open={open} onClose={handleClose} maxWidth="md" fullWidth>
-        <DialogTitle>{selectedArea === 'business-law' && 'Business Law' || selectedArea === 'criminal-defense' && 'Criminal Defense' || selectedArea === 'personal-injury' && 'Personal Injury'}</DialogTitle>
+        <DialogTitle>{selectedArea === 'criminal-defense' && 'Criminal Defense' || selectedArea === 'personal-injury' && 'Personal Injury'}</DialogTitle>
         <DialogContent>
           <Typography>
             {/* Display content based on selected area */}
-            {selectedArea === 'business-law' && (
-              <div>
-                <Typography variant="body1" sx={{ fontFamily: 'Teachers' }}>
-                  Starting a business is an exciting yet challenging experience. At Ekib Ekure Law, we provide expert legal counsel from the formation of your business to its ongoing maintenance. Whether you’re incorporating your business, registering your trademarks, or drafting key contracts, we are here to ensure your business is set up for success.
-                </Typography>
-              </div>
-            )}
             {selectedArea === 'criminal-defense' && (
               <div>
                 <Typography variant="body1" sx={{ fontFamily: 'Teachers' }}>

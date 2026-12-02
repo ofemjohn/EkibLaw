@@ -55,7 +55,7 @@ const HeroSection = () => {
                 },
               }}
             >
-              Providing expert legal counsel in Business Law, Personal <br /> Injury, and Criminal Defense.
+              Providing expert legal counsel in Criminal Defense <br /> and Personal Injury.
             </Typography>
             <Link smooth to="#contact" style={{ textDecoration: 'none' }}>
               <Button
