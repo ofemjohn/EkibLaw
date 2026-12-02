@@ -2,8 +2,8 @@ import personalinjury from '../assets/personalinjury.webp';
 import politicalgovernance from '../assets/politicalgovernance.webp';
 import solicitor from '../assets/solicitor.webp';
 import businesslaw from '../assets/businesslaw.webp';
-import firstOffenderCover from '../assets/blog-first-offender.webp';
-import tortReformCover from '../assets/blog-tort-reform.webp';
+import firstOffenderCover from '../assets/criminaldefence.webp';
+import tortReformCover from '../assets/url3.jpeg';
 
 /*
  * Every post shown in the "Blog Post" section, newest first.
@@ -17,7 +17,6 @@ const blogPosts = [
     slug: 'georgia-first-offender-act-2026',
     route: '/blog/georgia-first-offender-act-2026',
     image: firstOffenderCover,
-    imagePosition: 'center 12%',
     category: 'Criminal Defense',
     date: 'December 2, 2026',
     readTime: '4 min read',
@@ -81,7 +80,6 @@ const blogPosts = [
     slug: 'georgia-tort-reform-injury-claims-2026',
     route: '/blog/georgia-tort-reform-injury-claims-2026',
     image: tortReformCover,
-    imagePosition: 'center 12%',
     category: 'Personal Injury',
     date: 'December 2, 2026',
     readTime: '5 min read',

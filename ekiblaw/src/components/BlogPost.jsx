@@ -1,4 +1,4 @@
-import { useRef } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link as RouterLink } from 'react-router-dom';
 import { Box, Typography, Divider, IconButton } from '@mui/material';
 import ChevronLeftRoundedIcon from '@mui/icons-material/ChevronLeftRounded';
@@ -104,15 +104,92 @@ const arrowSx = {
   '&:hover': { backgroundColor: GREEN, color: '#FFFFFF' },
 };
 
+const AUTOPLAY_MS = 4500;
+const GAP = 24;
+
 const BlogSection = () => {
   const trackRef = useRef(null);
+  const [active, setActive] = useState(0);
+  const [pageCount, setPageCount] = useState(blogPosts.length);
+  const [paused, setPaused] = useState(false);
+  const [reducedMotion, setReducedMotion] = useState(false);
+  const resumeTimer = useRef(null);
 
-  const scrollByCard = (direction) => {
+  const cardStep = () => {
+    const track = trackRef.current;
+    const card = track?.firstElementChild;
+    return card ? card.getBoundingClientRect().width + GAP : track?.clientWidth || 1;
+  };
+
+  const goTo = useCallback((index) => {
     const track = trackRef.current;
     if (!track) return;
-    const card = track.firstElementChild;
-    const step = card ? card.getBoundingClientRect().width + 24 : track.clientWidth;
-    track.scrollBy({ left: direction * step, behavior: 'smooth' });
+    track.scrollTo({ left: index * cardStep(), behavior: 'smooth' });
+  }, []);
+
+  const next = useCallback(() => {
+    const track = trackRef.current;
+    if (!track) return;
+    const atEnd = track.scrollLeft + track.clientWidth >= track.scrollWidth - 8;
+    if (atEnd) goTo(0);
+    else track.scrollBy({ left: cardStep(), behavior: 'smooth' });
+  }, [goTo]);
+
+  const prev = () => {
+    const track = trackRef.current;
+    if (!track) return;
+    if (track.scrollLeft <= 8) goTo(pageCount - 1);
+    else track.scrollBy({ left: -cardStep(), behavior: 'smooth' });
+  };
+
+  // Track which card is first in view, and how many "pages" there are.
+  useEffect(() => {
+    const track = trackRef.current;
+    if (!track) return undefined;
+    const update = () => {
+      const step = cardStep();
+      const visible = Math.max(1, Math.round((track.clientWidth + GAP) / step));
+      setPageCount(Math.max(1, blogPosts.length - visible + 1));
+      setActive(Math.round(track.scrollLeft / step));
+    };
+    update();
+    track.addEventListener('scroll', update, { passive: true });
+    window.addEventListener('resize', update);
+    return () => {
+      track.removeEventListener('scroll', update);
+      window.removeEventListener('resize', update);
+    };
+  }, []);
+
+  // Respect the "reduce motion" accessibility setting.
+  useEffect(() => {
+    const mq = window.matchMedia?.('(prefers-reduced-motion: reduce)');
+    if (!mq) return undefined;
+    setReducedMotion(mq.matches);
+    const onChange = (e) => setReducedMotion(e.matches);
+    mq.addEventListener?.('change', onChange);
+    return () => mq.removeEventListener?.('change', onChange);
+  }, []);
+
+  // Autoplay. Restarts whenever the active card changes so every card gets a full turn.
+  const playing = !paused && !reducedMotion && pageCount > 1;
+  useEffect(() => {
+    if (!playing) return undefined;
+    const id = window.setTimeout(next, AUTOPLAY_MS);
+    return () => window.clearTimeout(id);
+  }, [playing, active, next]);
+
+  useEffect(() => () => window.clearTimeout(resumeTimer.current), []);
+
+  const pause = () => {
+    window.clearTimeout(resumeTimer.current);
+    setPaused(true);
+  };
+  const resume = () => setPaused(false);
+  // On touch screens there is no "mouse leave", so resume a few seconds after a swipe.
+  const pauseBriefly = () => {
+    pause();
+    resumeTimer.current = window.setTimeout(resume, 6000);
   };
 
   return (
@@ -130,43 +207,104 @@ const BlogSection = () => {
           </Typography>
         </Box>
         <Box sx={{ display: { xs: 'none', sm: 'flex' }, gap: 1.5, flexShrink: 0 }}>
-          <IconButton aria-label="Previous posts" onClick={() => scrollByCard(-1)} sx={arrowSx}>
+          <IconButton aria-label="Previous posts" onClick={prev} sx={arrowSx}>
             <ChevronLeftRoundedIcon />
           </IconButton>
-          <IconButton aria-label="Next posts" onClick={() => scrollByCard(1)} sx={arrowSx}>
+          <IconButton aria-label="Next posts" onClick={next} sx={arrowSx}>
             <ChevronRightRoundedIcon />
           </IconButton>
         </Box>
       </Box>
 
       <Box
-        ref={trackRef}
-        sx={{
-          display: 'flex',
-          gap: 3,
-          overflowX: 'auto',
-          scrollSnapType: 'x mandatory',
-          scrollBehavior: 'smooth',
-          px: 0.5,
-          pt: 1,
-          pb: 3,
-          mx: -0.5,
-          scrollbarWidth: 'none',
-          '&::-webkit-scrollbar': { display: 'none' },
-        }}
+        component="section"
+        aria-roledescription="carousel"
+        aria-label="Blog posts"
+        onMouseEnter={pause}
+        onMouseLeave={resume}
+        onFocus={pause}
+        onBlur={resume}
+        onTouchStart={pauseBriefly}
       >
-        {blogPosts.map((post) => (
-          <Box
-            key={post.route}
-            sx={{
-              flex: '0 0 auto',
-              width: { xs: '85%', sm: 'calc((100% - 24px) / 2)', md: 'calc((100% - 48px) / 3)' },
-              scrollSnapAlign: 'start',
-            }}
-          >
-            <BlogPostCard {...post} />
+        <Box
+          ref={trackRef}
+          sx={{
+            display: 'flex',
+            gap: `${GAP}px`,
+            overflowX: 'auto',
+            scrollSnapType: 'x mandatory',
+            px: 0.5,
+            pt: 1,
+            pb: 3,
+            mx: -0.5,
+            scrollbarWidth: 'none',
+            '&::-webkit-scrollbar': { display: 'none' },
+          }}
+        >
+          {blogPosts.map((post, i) => (
+            <Box
+              key={post.route}
+              aria-roledescription="slide"
+              aria-label={`${i + 1} of ${blogPosts.length}`}
+              sx={{
+                flex: '0 0 auto',
+                width: { xs: '85%', sm: `calc((100% - ${GAP}px) / 2)`, md: `calc((100% - ${GAP * 2}px) / 3)` },
+                scrollSnapAlign: 'start',
+              }}
+            >
+              <BlogPostCard {...post} />
+            </Box>
+          ))}
+        </Box>
+
+        {/* Progress dots: the active one fills up until the next slide */}
+        {pageCount > 1 && (
+          <Box sx={{ display: 'flex', justifyContent: 'center', alignItems: 'center', gap: 1, mt: 0.5 }}>
+            {Array.from({ length: pageCount }).map((_, i) => {
+              const isActive = i === Math.min(active, pageCount - 1);
+              return (
+                <Box
+                  key={i}
+                  component="button"
+                  type="button"
+                  aria-label={`Go to slide ${i + 1}`}
+                  aria-current={isActive ? 'true' : undefined}
+                  onClick={() => goTo(i)}
+                  sx={{
+                    position: 'relative',
+                    overflow: 'hidden',
+                    border: 0,
+                    p: 0,
+                    cursor: 'pointer',
+                    height: 8,
+                    width: isActive ? 36 : 8,
+                    borderRadius: '999px',
+                    backgroundColor: isActive ? 'rgba(68, 127, 109, 0.25)' : 'rgba(0, 0, 0, 0.18)',
+                    transition: 'width 0.3s ease, background-color 0.3s ease',
+                    '&:hover': { backgroundColor: isActive ? 'rgba(68, 127, 109, 0.35)' : 'rgba(0, 0, 0, 0.35)' },
+                    '&:focus-visible': { outline: `2px solid ${GREEN}`, outlineOffset: '2px' },
+                  }}
+                >
+                  {isActive && (
+                    <Box
+                      key={`${active}-${playing}`}
+                      sx={{
+                        position: 'absolute',
+                        inset: 0,
+                        backgroundColor: GREEN,
+                        borderRadius: 'inherit',
+                        transformOrigin: 'left',
+                        transform: playing ? 'scaleX(0)' : 'scaleX(1)',
+                        animation: playing ? `blogDotFill ${AUTOPLAY_MS}ms linear forwards` : 'none',
+                        '@keyframes blogDotFill': { from: { transform: 'scaleX(0)' }, to: { transform: 'scaleX(1)' } },
+                      }}
+                    />
+                  )}
+                </Box>
+              );
+            })}
           </Box>
-        ))}
+        )}
       </Box>
     </Box>
   );
