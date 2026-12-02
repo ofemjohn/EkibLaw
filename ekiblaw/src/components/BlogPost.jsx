@@ -1,128 +1,173 @@
-import React from 'react';
-import Carousel from 'react-material-ui-carousel';
-import { Box, Typography, Divider, Card, CardMedia, CardContent, Link, Grid } from '@mui/material';
-import { useNavigate } from 'react-router-dom';
-import businesslaw from "../assets/businesslaw.webp";
-import personalinjury from "../assets/personalinjury.webp";
-import politicalgovernance from "../assets/politicalgovernance.webp";
-import solicitor from "../assets/solicitor.webp";
+import { useRef } from 'react';
+import { Link as RouterLink } from 'react-router-dom';
+import { Box, Typography, Divider, IconButton } from '@mui/material';
+import ChevronLeftRoundedIcon from '@mui/icons-material/ChevronLeftRounded';
+import ChevronRightRoundedIcon from '@mui/icons-material/ChevronRightRounded';
+import ArrowForwardRoundedIcon from '@mui/icons-material/ArrowForwardRounded';
+import blogPosts from '../data/blogPosts';
 
+const GREEN = '#447F6D';
+const ORANGE = '#EFAE64';
+const DARK = '#3D3D3D';
+const BODY = '#4F4F4F';
 
+const clamp = (lines) => ({
+  display: '-webkit-box',
+  WebkitLineClamp: lines,
+  WebkitBoxOrient: 'vertical',
+  overflow: 'hidden',
+});
 
-
-
-const blogPosts = [
-  {
-    image: "https://cdn.builder.io/api/v1/image/assets/TEMP/7ddac9cd411389d8138da087224da6da6a1dc6214188c635d2f61f4102076279?placeholderIfAbsent=true&apiKey=548d97d02f3248759f0eec44133ed12e",
-    title: "Criminal Law",
-    content: "Today marks the 60th anniversary of Gideon v. Wainwright, the Supreme Court’s landmark decision on the right to counsel.",
-    route: "/blogone",
-  },
-  {
-    image: politicalgovernance,
-    title: "The New Corporate Political Governance",
-    content: "Governance matters. The governance of our business and political institutions impacts all aspects of our lives.",
-    route: "/blogtwo",
-  },
-  {
-    image: solicitor,
-    title: "Solicitor involved in false PI claim loses strike-off appeal",
-    content: "A solicitor who made a fraudulent claim for personal injury compensation was rightly struck off, the High Court has ruled.",
-    route: "/blogthree",
-  },
-  {
-    image: personalinjury,
-    title: "Court rules that claims survive despite personal injury dishonesty",
-    content: "The courts have served up further signs that lying on a personal injury claim is not to be treated as the death knell for other heads of loss.",
-    route: "/blogfour",
-  },
-  {
-    image: businesslaw,
-    title: "Corporate Law",
-    content: "Understanding corporate law essentials for better decision-making in your business.",
-    route: "/blogfive",
-  },
-];
-
-const BlogPostCard = ({ image, title, content, route }) => {
-  const navigate = useNavigate();
-
-  const handleBlogClick = () => {
-    console.log('Navigating to blog page');
-    navigate(route); // Navigate to the specified blog route
-    window.setTimeout(() => { // Wait for navigation to complete before scrolling
-      document.documentElement.scrollTop = 0; // For most browsers
-      document.body.scrollTop = 0; // For Safari
-    }, 100); // Adjust timeout as necessary
-  };
-
-  return (
-    <Card
-      sx={{
-        display: 'flex',
-        flexDirection: 'column',
-        justifyContent: 'space-between',
-        height: '100%',
-        borderRadius: '8px',
-        boxShadow: '0 4px 8px rgba(0, 0, 0, 0.1)',
-      }}
-    >
-      <CardMedia
+const BlogPostCard = ({ image, imagePosition, title, content, route, category, date, readTime, isNew }) => (
+  <Box
+    component={RouterLink}
+    to={route}
+    sx={{
+      display: 'flex',
+      flexDirection: 'column',
+      height: '100%',
+      textDecoration: 'none',
+      backgroundColor: '#FFFFFF',
+      borderRadius: '16px',
+      overflow: 'hidden',
+      border: '1px solid rgba(0, 0, 0, 0.06)',
+      boxShadow: '0 10px 30px rgba(0, 0, 0, 0.06)',
+      textAlign: 'left',
+      transition: 'transform 0.25s ease, box-shadow 0.25s ease',
+      '&:hover': {
+        transform: 'translateY(-4px)',
+        boxShadow: '0 18px 40px rgba(68, 127, 109, 0.18)',
+      },
+      '&:hover img': { transform: 'scale(1.05)' },
+      '&:hover .read-more svg': { transform: 'translateX(4px)' },
+      '&:focus-visible': { outline: `3px solid ${GREEN}`, outlineOffset: '2px' },
+    }}
+  >
+    <Box sx={{ position: 'relative', height: 200, overflow: 'hidden', backgroundColor: '#EEE' }}>
+      <Box
         component="img"
-        image={image}
-        alt={title}
-        sx={{ height: 180, objectFit: 'cover', borderRadius: '8px 8px 0 0' }}
+        src={image}
+        alt=""
+        loading="lazy"
+        sx={{
+          width: '100%',
+          height: '100%',
+          objectFit: 'cover',
+          objectPosition: imagePosition || 'center',
+          transition: 'transform 0.4s ease',
+          display: 'block',
+        }}
       />
-      <CardContent sx={{ padding: '16px', flexGrow: 1 }}>
-        <Typography variant="h6" sx={{ fontWeight: 'bold', color: '#3D3D3D', marginBottom: '8px' }}>
-          {title}
+      <Box sx={{ position: 'absolute', top: 14, left: 14, display: 'flex', gap: 1 }}>
+        {category && (
+          <Box sx={{ backgroundColor: 'rgba(255,255,255,0.95)', color: GREEN, fontFamily: 'Teachers', fontWeight: 600, fontSize: '12px', letterSpacing: '0.06em', textTransform: 'uppercase', px: 1.5, py: 0.5, borderRadius: '999px' }}>
+            {category}
+          </Box>
+        )}
+        {isNew && (
+          <Box sx={{ backgroundColor: ORANGE, color: '#000', fontFamily: 'Teachers', fontWeight: 700, fontSize: '12px', letterSpacing: '0.06em', textTransform: 'uppercase', px: 1.5, py: 0.5, borderRadius: '999px' }}>
+            New
+          </Box>
+        )}
+      </Box>
+    </Box>
+
+    <Box sx={{ p: 3, display: 'flex', flexDirection: 'column', flexGrow: 1 }}>
+      {date && (
+        <Typography sx={{ fontFamily: 'Teachers', fontSize: '13px', color: '#7A7A7A', mb: 1 }}>
+          {date}{readTime ? ` · ${readTime}` : ''}
         </Typography>
-        <Typography variant="body2" sx={{ color: '#4F4F4F', marginBottom: '16px' }}>
-          {content}
-          <span style={{ display: 'inline' }}>
-            <Link
-              onClick={handleBlogClick} // Use handleBlogClick for routing
-              underline="hover"
-              sx={{ fontStyle: 'italic', color: '#447F6D', cursor: 'pointer', marginLeft: '8px' }}
-            >
-              Read more...
-            </Link>
-          </span>
-        </Typography>
-      </CardContent>
-    </Card>
-  );
+      )}
+      <Typography sx={{ fontFamily: 'Teachers', fontWeight: 700, fontSize: '19px', lineHeight: 1.35, color: DARK, mb: 1.25, ...clamp(2) }}>
+        {title}
+      </Typography>
+      <Typography sx={{ fontFamily: 'Teachers', fontSize: '15px', lineHeight: 1.6, color: BODY, mb: 2.5, ...clamp(3) }}>
+        {content}
+      </Typography>
+      <Box
+        className="read-more"
+        sx={{ mt: 'auto', display: 'inline-flex', alignItems: 'center', gap: 0.75, color: GREEN, fontFamily: 'Teachers', fontWeight: 600, fontSize: '15px', '& svg': { transition: 'transform 0.2s ease' } }}
+      >
+        Read article <ArrowForwardRoundedIcon sx={{ fontSize: 18 }} />
+      </Box>
+    </Box>
+  </Box>
+);
+
+const arrowSx = {
+  width: 44,
+  height: 44,
+  border: `1.5px solid ${GREEN}`,
+  color: GREEN,
+  backgroundColor: '#FFFFFF',
+  transition: 'all 0.2s ease',
+  '&:hover': { backgroundColor: GREEN, color: '#FFFFFF' },
 };
 
 const BlogSection = () => {
+  const trackRef = useRef(null);
+
+  const scrollByCard = (direction) => {
+    const track = trackRef.current;
+    if (!track) return;
+    const card = track.firstElementChild;
+    const step = card ? card.getBoundingClientRect().width + 24 : track.clientWidth;
+    track.scrollBy({ left: direction * step, behavior: 'smooth' });
+  };
+
   return (
-    <Box sx={{ width: '100%', textAlign: { xs: 'center', md: 'left' }, marginTop: '50px' }}>
-      {/* Blog Post Title */}
-      <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 2, fontSize: '40px' }}>
-        <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
-          <Divider orientation="vertical" sx={{ height: { xs: 40, md: 58 }, backgroundColor: '#447F6D', width: '5px' }} />
-          <Typography variant="h4" sx={{ fontWeight: 700, color: 'rgba(61, 61, 61, 1)' }}>
-            Blog Post
+    <Box sx={{ width: '100%', textAlign: 'left', marginTop: '50px' }}>
+      <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', gap: 2, mb: 3 }}>
+        <Box>
+          <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
+            <Divider orientation="vertical" sx={{ height: { xs: 40, md: 58 }, backgroundColor: GREEN, width: '5px' }} />
+            <Typography variant="h4" sx={{ fontFamily: 'Teachers', fontWeight: 700, color: 'rgba(61, 61, 61, 1)' }}>
+              Blog Post
+            </Typography>
+          </Box>
+          <Typography sx={{ fontFamily: 'Teachers', color: BODY, fontSize: { xs: '15px', md: '17px' }, mt: 1.5 }}>
+            Legal news and insights from Ekib Ekure Law.
           </Typography>
+        </Box>
+        <Box sx={{ display: { xs: 'none', sm: 'flex' }, gap: 1.5, flexShrink: 0 }}>
+          <IconButton aria-label="Previous posts" onClick={() => scrollByCard(-1)} sx={arrowSx}>
+            <ChevronLeftRoundedIcon />
+          </IconButton>
+          <IconButton aria-label="Next posts" onClick={() => scrollByCard(1)} sx={arrowSx}>
+            <ChevronRightRoundedIcon />
+          </IconButton>
         </Box>
       </Box>
 
-      {/* Blog Post Carousel */}
-      <Carousel
-        navButtonsAlwaysVisible
-        interval={4000}
-        indicators={true}
-        animation="slide"
-        autoPlay={true}
+      <Box
+        ref={trackRef}
+        sx={{
+          display: 'flex',
+          gap: 3,
+          overflowX: 'auto',
+          scrollSnapType: 'x mandatory',
+          scrollBehavior: 'smooth',
+          px: 0.5,
+          pt: 1,
+          pb: 3,
+          mx: -0.5,
+          scrollbarWidth: 'none',
+          '&::-webkit-scrollbar': { display: 'none' },
+        }}
       >
-        {blogPosts.map((post, index) => (
-          <Grid container spacing={3} key={index} sx={{ justifyContent: 'center' }}>
-            <Grid item xs={12} sm={6} md={4}>
-              <BlogPostCard {...post} />
-            </Grid>
-          </Grid>
+        {blogPosts.map((post) => (
+          <Box
+            key={post.route}
+            sx={{
+              flex: '0 0 auto',
+              width: { xs: '85%', sm: 'calc((100% - 24px) / 2)', md: 'calc((100% - 48px) / 3)' },
+              scrollSnapAlign: 'start',
+            }}
+          >
+            <BlogPostCard {...post} />
+          </Box>
         ))}
-      </Carousel>
+      </Box>
     </Box>
   );
 };

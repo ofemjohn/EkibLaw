@@ -12,6 +12,7 @@ import BlogTwo from './pages/BlogTwo';
 import BlogThree from './pages/BlogThree';
 import BlogFour from './pages/BlogFour';
 import BlogFive from './pages/BlogFive';
+import BlogArticle from './pages/BlogArticle';
 
 
 
@@ -28,7 +29,8 @@ const router = createBrowserRouter([
       { path: '/blogtwo', element: <BlogTwo /> },
       { path: '/blogthree', element: <BlogThree /> },
       { path: '/blogfour', element: <BlogFour /> },
-      { path: '/blogfive', element: <BlogFive /> }, 
+      { path: '/blogfive', element: <BlogFive /> },
+      { path: '/blog/:slug', element: <BlogArticle /> },
     ],
   },
 ]);
