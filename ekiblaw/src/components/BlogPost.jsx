@@ -112,34 +112,37 @@ const BlogSection = () => {
   const [active, setActive] = useState(0);
   const [pageCount, setPageCount] = useState(blogPosts.length);
   const [paused, setPaused] = useState(false);
-  const [reducedMotion, setReducedMotion] = useState(false);
+  const [tick, setTick] = useState(0);
+  const activeRef = useRef(0);
+  const pageCountRef = useRef(blogPosts.length);
+  const reducedMotionRef = useRef(false);
   const resumeTimer = useRef(null);
+  const snapTimer = useRef(null);
 
-  const cardStep = () => {
-    const track = trackRef.current;
-    const card = track?.firstElementChild;
-    return card ? card.getBoundingClientRect().width + GAP : track?.clientWidth || 1;
-  };
-
+  // Scroll so that card `index` sits at the start of the row.
   const goTo = useCallback((index) => {
     const track = trackRef.current;
-    if (!track) return;
-    track.scrollTo({ left: index * cardStep(), behavior: 'smooth' });
+    const cards = track?.children;
+    if (!cards?.length) return;
+    const target = cards[Math.max(0, Math.min(index, cards.length - 1))];
+    const left = target.offsetLeft - cards[0].offsetLeft;
+    // iOS Safari can ignore smooth programmatic scrolling on scroll-snap
+    // containers, so lift snapping while the move happens.
+    track.style.scrollSnapType = 'none';
+    track.scrollTo({ left, behavior: reducedMotionRef.current ? 'auto' : 'smooth' });
+    window.clearTimeout(snapTimer.current);
+    snapTimer.current = window.setTimeout(() => { track.style.scrollSnapType = ''; }, 800);
   }, []);
 
   const next = useCallback(() => {
     const track = trackRef.current;
     if (!track) return;
     const atEnd = track.scrollLeft + track.clientWidth >= track.scrollWidth - 8;
-    if (atEnd) goTo(0);
-    else track.scrollBy({ left: cardStep(), behavior: 'smooth' });
+    goTo(atEnd || activeRef.current >= pageCountRef.current - 1 ? 0 : activeRef.current + 1);
   }, [goTo]);
 
   const prev = () => {
-    const track = trackRef.current;
-    if (!track) return;
-    if (track.scrollLeft <= 8) goTo(pageCount - 1);
-    else track.scrollBy({ left: -cardStep(), behavior: 'smooth' });
+    goTo(activeRef.current <= 0 ? pageCountRef.current - 1 : activeRef.current - 1);
   };
 
   // Track which card is first in view, and how many "pages" there are.
@@ -147,10 +150,16 @@ const BlogSection = () => {
     const track = trackRef.current;
     if (!track) return undefined;
     const update = () => {
-      const step = cardStep();
+      const cards = track.children;
+      if (cards.length < 2) return;
+      const step = cards[1].offsetLeft - cards[0].offsetLeft;
       const visible = Math.max(1, Math.round((track.clientWidth + GAP) / step));
-      setPageCount(Math.max(1, blogPosts.length - visible + 1));
-      setActive(Math.round(track.scrollLeft / step));
+      const pages = Math.max(1, blogPosts.length - visible + 1);
+      const current = Math.min(pages - 1, Math.round(track.scrollLeft / step));
+      pageCountRef.current = pages;
+      activeRef.current = current;
+      setPageCount(pages);
+      setActive(current);
     };
     update();
     track.addEventListener('scroll', update, { passive: true });
@@ -161,36 +170,48 @@ const BlogSection = () => {
     };
   }, []);
 
-  // Respect the "reduce motion" accessibility setting.
+  // With "reduce motion" on, slides still change but jump instead of gliding.
   useEffect(() => {
     const mq = window.matchMedia?.('(prefers-reduced-motion: reduce)');
     if (!mq) return undefined;
-    setReducedMotion(mq.matches);
-    const onChange = (e) => setReducedMotion(e.matches);
+    reducedMotionRef.current = mq.matches;
+    const onChange = (e) => { reducedMotionRef.current = e.matches; };
     mq.addEventListener?.('change', onChange);
     return () => mq.removeEventListener?.('change', onChange);
   }, []);
 
-  // Autoplay. Restarts whenever the active card changes so every card gets a full turn.
-  const playing = !paused && !reducedMotion && pageCount > 1;
+  // Autoplay. `tick` re-arms the timer even if the browser swallowed a
+  // scroll, so the carousel can never get stuck.
+  const playing = !paused && pageCount > 1;
   useEffect(() => {
     if (!playing) return undefined;
-    const id = window.setTimeout(next, AUTOPLAY_MS);
+    const id = window.setTimeout(() => {
+      next();
+      setTick((t) => t + 1);
+    }, AUTOPLAY_MS);
     return () => window.clearTimeout(id);
-  }, [playing, active, next]);
+  }, [playing, active, tick, next]);
 
-  useEffect(() => () => window.clearTimeout(resumeTimer.current), []);
+  useEffect(() => () => {
+    window.clearTimeout(resumeTimer.current);
+    window.clearTimeout(snapTimer.current);
+  }, []);
 
   const pause = () => {
     window.clearTimeout(resumeTimer.current);
     setPaused(true);
   };
   const resume = () => setPaused(false);
-  // On touch screens there is no "mouse leave", so resume a few seconds after a swipe.
+  // Touch screens have no "mouse leave", so resume a few seconds after a swipe.
   const pauseBriefly = () => {
     pause();
-    resumeTimer.current = window.setTimeout(resume, 6000);
+    resumeTimer.current = window.setTimeout(resume, 5000);
   };
+  // Only a real mouse hover pauses (phones fire fake mouse events on tap).
+  const onPointerEnter = (e) => { if (e.pointerType === 'mouse') pause(); };
+  const onPointerLeave = (e) => { if (e.pointerType === 'mouse') resume(); };
+  // Only keyboard focus pauses (a tapped dot can keep focus on Android).
+  const onFocus = (e) => { if (e.target.matches?.(':focus-visible')) pause(); };
 
   return (
     <Box sx={{ width: '100%', textAlign: 'left', marginTop: '50px' }}>
@@ -220,9 +241,9 @@ const BlogSection = () => {
         component="section"
         aria-roledescription="carousel"
         aria-label="Blog posts"
-        onMouseEnter={pause}
-        onMouseLeave={resume}
-        onFocus={pause}
+        onPointerEnter={onPointerEnter}
+        onPointerLeave={onPointerLeave}
+        onFocus={onFocus}
         onBlur={resume}
         onTouchStart={pauseBriefly}
       >
@@ -287,7 +308,7 @@ const BlogSection = () => {
                 >
                   {isActive && (
                     <Box
-                      key={`${active}-${playing}`}
+                      key={`${active}-${tick}-${playing}`}
                       sx={{
                         position: 'absolute',
                         inset: 0,
